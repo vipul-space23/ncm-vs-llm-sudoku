@@ -21,6 +21,42 @@ This benchmark uses the released `sudoku/hard` checkpoint pair:
 
 Total model size: **~40.36M parameters**—small enough to run comfortably in BF16 on a laptop **NVIDIA GeForce RTX 3050**.
 
+### Architecture Diagram: How NCM Works
+
+```mermaid
+flowchart TD
+    A["Input Puzzle\n91 tokens: [11, row0, 10, ..., 10, row8, 11]"] --> B["Stage 2: Next-Concept Transformer\n(25.46M params, generator.pt)"]
+
+    subgraph C2F["Coarse-to-Fine Parallel Generation (1 forward pass per level)"]
+        direction TB
+        L1["RVQ Level 1\nPredict coarse global structure in parallel"]
+        L2["RVQ Level 2\nRefine digits & constraints in parallel"]
+        LD["..."]
+        L11["RVQ Level 11\nFinest discrete code level in parallel"]
+        L1 --> L2 --> LD --> L11
+    end
+
+    B --> L1
+    L11 --> C["Stage 1: Frozen VQ-VAE Decoder\n(14.90M params, tokenizer.pt)"]
+    C --> D["Decoded 9x9 Sudoku Output\n81 digits with '|' row separators"]
+    D --> E["Strict Validator (src/board_utils.py)\nCheck rules + givens preserved"]
+```
+
+### NCM vs Standard Autoregressive LLM (Dataflow)
+
+```mermaid
+flowchart LR
+    subgraph LLM["Standard Autoregressive LLM (Left-to-Right)"]
+        direction LR
+        T1["d1"] --> T2["d2"] --> T3["d3"] --> TD["..."] --> T81["d81"]
+    end
+
+    subgraph NCM["NCM (Coarse-to-Fine, Parallel per Level)"]
+        direction LR
+        G1["Level 1\nAll positions\nin parallel"] --> G2["Level 2\nRefine whole\nboard"] --> GD["..."] --> G11["Level 11\nFinal 9x9\nboard"]
+    end
+```
+
 ### Coarse-to-Fine Refinement on Sudoku
 
 In this app, `NCMSudokuRunner` runs with `trajectory=True` so you can scrub through every hierarchy stage in the UI:
@@ -54,7 +90,20 @@ RVQ Level 11 (final decoded 9×9 board: 81 digits with '|' row separators)
 
 ---
 
-## 2. NCM vs Normal Autoregressive LLM
+## 2. Problems With Current (Autoregressive) LLMs
+
+Even massive general-purpose LLMs (tens or hundreds of billions of parameters) hit fundamental structural bottlenecks on constraint-heavy tasks like Sudoku:
+
+1. **Sequential Left-to-Right Bottleneck:** Standard LLMs generate **one token at a time**. Generating an 81-cell board requires 81+ sequential forward passes (and hundreds more with chain-of-thought reasoning).
+2. **No Global Revision or Backtracking:** Once an autoregressive model writes a wrong digit in row 2, that mistake is locked into the context. It cannot revise earlier cells when a conflict appears in row 7—so a single early error cascades into an invalid board.
+3. **Weak 2D Spatial Constraint Modeling:** Flattening a 9×9 grid into a 1D string obscures column alignments and 3×3 box relationships across token positions.
+4. **Given-Cell Drift (Instruction Violation):** Without an explicit copy/mask mechanism, LLMs regularly hallucinate over original clues and return `givensPreserved: false`.
+5. **High Latency, Cost & Rate Limits:** Remote API models add network latency, token costs, and throttling (`HTTP 429 Too Many Requests`). Increasing `reasoning_effort` helps accuracy slightly but drives up latency, token consumption, and truncation risk.
+6. **Huge Compute Footprint:** A ~27B general LLM requires orders of magnitude more memory and compute than a task-specialized ~40M-parameter NCM that runs locally on a laptop GPU.
+
+---
+
+## 3. NCM vs Normal Autoregressive LLM
 
 | Dimension | NCM (`HazyResearch/ncm`) | Normal LLM (e.g., Groq `qwen/qwen3.8-27b`) |
 | :--- | :--- | :--- |
@@ -82,7 +131,7 @@ When you ask a general LLM like `qwen/qwen3.8-27b` to output 81 digits directly:
 
 ---
 
-## 3. Project Structure
+## 4. Project Structure
 
 ```text
 ncm-sudoku-bench/
@@ -105,7 +154,7 @@ ncm-sudoku-bench/
 
 ---
 
-## 4. Environment Configuration (`.env`)
+## 5. Environment Configuration (`.env`)
 
 Create `D:\NCM\ncm-sudoku-bench\.env`:
 
@@ -117,7 +166,7 @@ NCM_GEN_CONFIG=D:\NCM\ncm-sudoku-bench\vendor\ncm\configs\generation\sudoku-hard
 
 ---
 
-## 5. How to Run (Windows PowerShell)
+## 6. How to Run (Windows PowerShell)
 
 ### Terminal 1 — Backend (FastAPI + NCM + Groq)
 
@@ -140,7 +189,7 @@ Open **`http://localhost:5173`** in your browser. Click **Generate Random Sudoku
 
 ---
 
-## 6. API Endpoints
+## 7. API Endpoints
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
@@ -150,7 +199,7 @@ Open **`http://localhost:5173`** in your browser. Click **Generate Random Sudoku
 
 ---
 
-## 7. Key Implementation Details & Fixes
+## 8. Key Implementation Details & Fixes
 
 - **91-token prompt encoding** in `src/runners/ncm_runner.py` matching `vendor/ncm`'s `[11, row0, 10, ..., 10, row8, 11]` format.
 - **Dynamo/Inductor disabled before `import torch`** for Windows CUDA compatibility.
@@ -160,7 +209,7 @@ Open **`http://localhost:5173`** in your browser. Click **Generate Random Sudoku
 
 ---
 
-## 8. References
+## 9. References
 
 - **Paper:** [Next-Concept Modeling (arXiv:2610.14162)](https://arxiv.org/abs/2610.14162)
 - **Code:** [HazyResearch/ncm](https://github.com/HazyResearch/ncm)
