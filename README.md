@@ -2,6 +2,18 @@
 
 A local benchmark harness comparing **Next-Concept Modeling (NCM)** (`HazyResearch/ncm`) running on a local **RTX 3050 (CUDA, BF16)** against a standard **autoregressive LLM baseline** via the **Groq API** (`qwen/qwen3.8-27b`) on 9×9 Sudoku puzzles.
 
+## Live Demo Screenshot
+
+![NCM vs Groq Sudoku Lab — NCM SOLVED in 376.9 ms vs Groq INVALID in 6903.3 ms (18.31x faster)](assets/demo-result.jpg)
+
+> On a real `hard` Sudoku puzzle (warm GPU run): **NCM (Local RTX 3050)** returned **`SOLVED`** in **376.9 ms** with **Givens: Intact**, while **Groq (`qwen/qwen3.8-27b`)** returned **`INVALID`** in **6903.3 ms** with **Givens: Modified** — an **18.31× latency speedup** for NCM.
+
+### Coarse-to-Fine Parallel Refinement Animation
+
+![NCM coarse-to-fine parallel refinement animation (from HazyResearch/ncm)](assets/coarse_to_fine.gif)
+
+*Animation from upstream [HazyResearch/ncm](https://github.com/HazyResearch/ncm) illustrating how NCM refines outputs level-by-level in parallel instead of left-to-right token by token.*
+
 ---
 
 ## 1. What Is NCM (Next-Concept Modeling)?
