@@ -4,9 +4,9 @@ A local benchmark harness comparing **Next-Concept Modeling (NCM)** (`HazyResear
 
 ## Live Demo Screenshot
 
-![NCM vs Groq Sudoku Lab — NCM SOLVED in 376.9 ms vs Groq INVALID in 6903.3 ms (18.31x faster)](assets/demo-result.jpg)
+![NCM vs Groq Sudoku Lab — NCM SOLVED (RVQ refinement slider) vs Groq INVALID](assets/demo-result.jpg)
 
-> On a real `hard` Sudoku puzzle (warm GPU run): **NCM (Local RTX 3050)** returned **`SOLVED`** in **376.9 ms** with **Givens: Intact**, while **Groq (`qwen/qwen3.8-27b`)** returned **`INVALID`** in **6903.3 ms** with **Givens: Modified** — an **18.31× latency speedup** for NCM.
+> On a real `hard` Sudoku puzzle (`puzzles.pickle[0]`): **NCM (Local RTX 3050)** returned **`SOLVED`** with **Givens: Intact** (shown above at an early RVQ coarse-to-fine stage on the slider; 13517.4 ms cold run, ~377 ms once warmed up), while **Groq (`qwen/qwen3.8-27b`)** returned **`INVALID`** in **3868.5 ms** with **Givens: Modified**.
 
 ### Coarse-to-Fine Parallel Refinement Animation
 
