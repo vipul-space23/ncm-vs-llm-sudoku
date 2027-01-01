@@ -2,11 +2,17 @@
 
 A local benchmark harness comparing **Next-Concept Modeling (NCM)** (`HazyResearch/ncm`) running on a local **RTX 3050 (CUDA, BF16)** against a standard **autoregressive LLM baseline** via the **Groq API** (`qwen/qwen3.8-27b`) on 9×9 Sudoku puzzles.
 
-## Live Demo Screenshot
+## Live Demo Screenshots — NCM Coarse-to-Fine Improvement
 
-![NCM vs Groq Sudoku Lab — NCM SOLVED (RVQ refinement slider) vs Groq INVALID](assets/demo-result.jpg)
+### Before: Early RVQ Stage (Coarse Draft)
 
-> On a real `hard` Sudoku puzzle (`puzzles.pickle[0]`): **NCM (Local RTX 3050)** returned **`SOLVED`** with **Givens: Intact** (shown above at an early RVQ coarse-to-fine stage on the slider; 13517.4 ms cold run, ~377 ms once warmed up), while **Groq (`qwen/qwen3.8-27b`)** returned **`INVALID`** in **3868.5 ms** with **Givens: Modified**.
+![NCM vs Groq Sudoku Lab — Early RVQ Stage coarse draft](assets/demo-result.jpg)
+
+### After: Final RVQ Stage (Refined Solution)
+
+![NCM vs Groq Sudoku Lab — Final RVQ Stage SOLVED vs Groq INVALID](assets/demo-final.jpg)
+
+> Same real `hard` Sudoku puzzle (`puzzles.pickle[0]`): moving the RVQ slider from **early stage (coarse draft)** to **final stage** shows **NCM (Local RTX 3050)** refining the whole board in parallel until it reaches **`SOLVED`** with **Givens: Intact** (`13517.4 ms` cold run, ~`377 ms` once warmed up), while **Groq (`qwen/qwen3.8-27b`)** returned **`INVALID`** in **`3868.5 ms`** with **Givens: Modified**.
 
 ### Coarse-to-Fine Parallel Refinement Animation
 
