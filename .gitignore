@@ -1,0 +1,39 @@
+# Secrets / local config
+.env
+.env.*
+!.env.example
+
+# Python / virtualenv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Large model checkpoints, datasets, and wheels
+artifacts/
+data/
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.pickle
+*.pkl
+*.whl
+
+# Node / frontend
+frontend/node_modules/
+frontend/dist/
+node_modules/
+dist/
+
+# Logs & generated outputs
+*.log
+results/runs/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
